@@ -1,0 +1,789 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RideFlow</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Mono:wght@300;400;500&family=Instrument+Sans:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+:root {
+  --black: #060608;
+  --white: #f0eeea;
+  --electric: #00e5ff;
+  --green: #00ff88;
+  --muted: rgba(240,238,234,0.42);
+  --border: rgba(240,238,234,0.09);
+  --font-display: 'Bebas Neue', sans-serif;
+  --font-mono: 'DM Mono', monospace;
+  --font-body: 'Instrument Sans', sans-serif;
+}
+html { scroll-behavior: smooth; }
+body { background: var(--black); color: var(--white); font-family: var(--font-body); overflow-x: hidden; }
+::-webkit-scrollbar { width: 3px; }
+::-webkit-scrollbar-track { background: var(--black); }
+::-webkit-scrollbar-thumb { background: var(--electric); }
+
+/* NAV */
+nav {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 200;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 28px 56px;
+  background: linear-gradient(to bottom, rgba(6,6,8,0.9) 0%, transparent 100%);
+}
+.logo { font-family: var(--font-display); font-size: 28px; letter-spacing: 4px; color: var(--white); display: flex; align-items: center; gap: 10px; }
+.logo-dot { width: 8px; height: 8px; background: var(--electric); border-radius: 50%; box-shadow: 0 0 14px var(--electric); animation: blink 2.5s ease-in-out infinite; }
+@keyframes blink { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.25;transform:scale(0.6)} }
+.nav-right { display: flex; align-items: center; gap: 40px; }
+.nav-links { display: flex; gap: 36px; list-style: none; }
+.nav-links a { font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted); text-decoration: none; transition: color 0.25s; }
+.nav-links a:hover { color: var(--white); }
+.nav-pill { font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--electric); border: 1px solid rgba(0,229,255,0.3); padding: 9px 18px; }
+@media(max-width:768px){nav{padding:20px 24px;} .nav-links{display:none;}}
+
+/* ===================== HERO ===================== */
+.hero {
+  position: relative;
+  height: 100vh;
+  min-height: 600px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+
+/* Sky gradient */
+.hero-sky {
+  position: absolute; inset: 0; z-index: 0;
+  background: linear-gradient(
+    180deg,
+    #0a0810 0%,
+    #0d0c1a 18%,
+    #111020 35%,
+    #0e0c18 55%,
+    #080610 75%,
+    #060508 100%
+  );
+}
+
+/* Stars */
+.stars {
+  position: absolute; inset: 0; z-index: 1; pointer-events: none;
+  overflow: hidden;
+}
+.star {
+  position: absolute;
+  background: white;
+  border-radius: 50%;
+  animation: twinkle var(--d, 3s) ease-in-out infinite var(--delay, 0s);
+}
+@keyframes twinkle { 0%,100%{opacity:var(--maxop,0.8)} 50%{opacity:0.1} }
+
+/* City glow on horizon */
+.horizon-glow {
+  position: absolute;
+  bottom: 36%; left: 0; right: 0;
+  height: 120px;
+  z-index: 2;
+  background: radial-gradient(ellipse at 50% 100%, rgba(0,229,255,0.09) 0%, rgba(60,40,120,0.06) 40%, transparent 70%);
+  filter: blur(8px);
+}
+
+/* Road — perspective */
+.road-wrap {
+  position: absolute;
+  bottom: 0; left: 0; right: 0;
+  height: 38%;
+  z-index: 3;
+  overflow: hidden;
+}
+.road-svg { width: 100%; height: 100%; }
+
+/* Car SVG scene */
+.car-scene {
+  position: absolute;
+  bottom: 34%;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 10;
+  width: min(820px, 90vw);
+}
+.car-scene svg { width: 100%; height: auto; display: block; }
+
+/* Car glow underneath */
+.car-underglow {
+  position: absolute;
+  bottom: 33%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(500px, 60vw);
+  height: 40px;
+  z-index: 9;
+  background: radial-gradient(ellipse, rgba(0,229,255,0.28) 0%, transparent 70%);
+  filter: blur(10px);
+  animation: underglowPulse 3s ease-in-out infinite;
+}
+@keyframes underglowPulse { 0%,100%{opacity:0.8;transform:translateX(-50%) scaleX(1)} 50%{opacity:1;transform:translateX(-50%) scaleX(1.08)} }
+
+/* Headlight beams */
+.headlight-left, .headlight-right {
+  position: absolute;
+  bottom: 38%;
+  z-index: 8;
+  pointer-events: none;
+  animation: beamPulse 4s ease-in-out infinite;
+}
+@keyframes beamPulse { 0%,100%{opacity:0.5} 50%{opacity:0.75} }
+.headlight-left {
+  left: calc(50% - min(290px, 34vw));
+  width: min(340px, 40vw);
+  height: min(220px, 28vh);
+  background: conic-gradient(from 148deg at 100% 100%, rgba(0,229,255,0.18) 0deg, transparent 28deg);
+  filter: blur(6px);
+}
+.headlight-right {
+  right: calc(50% - min(290px, 34vw));
+  width: min(340px, 40vw);
+  height: min(220px, 28vh);
+  background: conic-gradient(from 212deg at 0% 100%, rgba(0,229,255,0.18) 0deg, transparent 28deg);
+  filter: blur(6px);
+}
+
+/* Scan lines */
+.scanlines { position: absolute; inset: 0; z-index: 20; pointer-events: none; background: repeating-linear-gradient(0deg, transparent, transparent 3px, rgba(0,0,0,0.06) 3px, rgba(0,0,0,0.06) 4px); }
+
+/* Grain */
+.grain { position: absolute; inset: 0; z-index: 21; pointer-events: none; opacity: 0.035; background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); background-size: 180px; }
+
+/* Vignette */
+.vignette { position: absolute; inset: 0; z-index: 22; pointer-events: none; background: radial-gradient(ellipse at 50% 50%, transparent 35%, rgba(0,0,0,0.75) 100%); }
+
+/* Bottom fade */
+.bottom-fade { position: absolute; bottom: 0; left: 0; right: 0; height: 38%; z-index: 23; pointer-events: none; background: linear-gradient(to top, var(--black) 0%, transparent 100%); }
+
+/* HERO TEXT */
+.hero-content {
+  position: relative; z-index: 30;
+  padding: 0 56px 56px;
+  display: flex;
+  flex-direction: column;
+}
+.hero-eyebrow {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--electric);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 14px;
+  opacity: 0;
+  animation: fadeUp 0.8s 0.3s forwards;
+}
+.hero-eyebrow::before { content:''; flex: 0 0 36px; height: 1px; background: var(--electric); }
+
+h1 {
+  font-family: var(--font-display);
+  font-size: clamp(72px, 13vw, 190px);
+  line-height: 0.87;
+  letter-spacing: 5px;
+  text-transform: uppercase;
+  margin-bottom: 0;
+  opacity: 0;
+  animation: fadeUp 0.9s 0.45s forwards;
+}
+.h1-line2 { color: var(--electric); display: block; }
+
+.hero-bottom {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  margin-top: 30px;
+  flex-wrap: wrap;
+  gap: 24px;
+  opacity: 0;
+  animation: fadeUp 0.9s 0.65s forwards;
+}
+.hero-specs { display: flex; gap: 44px; flex-wrap: wrap; }
+.spec-label { font-family: var(--font-mono); font-size: 9px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted); margin-bottom: 5px; }
+.spec-val { font-family: var(--font-mono); font-size: 13px; color: var(--white); letter-spacing: 0.06em; }
+.spec-val.e { color: var(--electric); }
+
+.cta-row { display: flex; gap: 12px; align-items: center; }
+.btn-primary {
+  font-family: var(--font-display);
+  font-size: 20px;
+  letter-spacing: 3px;
+  padding: 14px 40px;
+  background: var(--electric);
+  color: #000;
+  border: none;
+  cursor: pointer;
+  transition: box-shadow 0.25s, transform 0.2s;
+}
+.btn-primary:hover { box-shadow: 0 0 55px rgba(0,229,255,0.45); transform: translateY(-2px); }
+.btn-ghost {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  padding: 14px 26px;
+  background: transparent;
+  color: var(--muted);
+  border: 1px solid var(--border);
+  cursor: pointer;
+  transition: color 0.2s, border-color 0.2s;
+}
+.btn-ghost:hover { color: var(--white); border-color: rgba(240,238,234,0.3); }
+
+@keyframes fadeUp { from{opacity:0;transform:translateY(28px)} to{opacity:1;transform:translateY(0)} }
+
+/* TICKER */
+.ticker-wrap { background: var(--white); overflow: hidden; padding: 12px 0; position: relative; z-index: 5; }
+.ticker-track { display: flex; animation: tick 28s linear infinite; white-space: nowrap; }
+.tick-item { font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--black); padding: 0 32px; display: flex; align-items: center; gap: 12px; }
+.tick-item::after { content: '//'; opacity: 0.25; }
+@keyframes tick { from{transform:translateX(0)} to{transform:translateX(-50%)} }
+
+/* SECTION UTILS */
+section { position: relative; z-index: 1; }
+.sec-label { font-family: var(--font-mono); font-size: 9px; letter-spacing: 0.22em; text-transform: uppercase; color: var(--electric); margin-bottom: 18px; }
+.sec-title { font-family: var(--font-display); font-size: clamp(44px, 6.5vw, 88px); line-height: 0.9; letter-spacing: 2px; text-transform: uppercase; margin-bottom: 24px; }
+.reveal { opacity: 0; transform: translateY(26px); transition: opacity 0.8s ease, transform 0.8s ease; }
+.reveal.in { opacity: 1; transform: translateY(0); }
+.d1{transition-delay:0.1s} .d2{transition-delay:0.2s} .d3{transition-delay:0.3s}
+
+/* SAVINGS */
+.savings {
+  padding: 100px 56px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 80px;
+  align-items: center;
+  border-bottom: 1px solid var(--border);
+}
+@media(max-width:800px){.savings{grid-template-columns:1fr;gap:40px;padding:64px 24px;}}
+.savings-body { font-size: 15px; color: var(--muted); line-height: 1.85; max-width: 400px; margin-top: 12px; }
+.comp-panel { border: 1px solid var(--border); padding: 40px; position: relative; }
+.comp-panel::before { content:''; position:absolute; top:0; left:0; right:0; height:1px; background: linear-gradient(90deg, transparent, var(--electric), transparent); }
+.comp-row { display: flex; justify-content: space-between; align-items: baseline; padding: 22px 0; border-bottom: 1px solid var(--border); }
+.comp-row:last-of-type { border-bottom: none; }
+.comp-service { font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+.comp-price { font-family: var(--font-display); font-size: 40px; letter-spacing: 2px; }
+.comp-price.them { color: rgba(240,238,234,0.18); text-decoration: line-through; }
+.comp-price.us { color: var(--electric); }
+.comp-save { margin-top: 28px; display: flex; justify-content: space-between; align-items: center; padding: 16px 20px; background: rgba(0,255,136,0.07); border: 1px solid rgba(0,255,136,0.18); }
+.comp-save-label { font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--green); }
+.comp-save-val { font-family: var(--font-display); font-size: 30px; color: var(--green); letter-spacing: 2px; }
+
+/* HOW */
+.how { padding: 100px 56px; border-bottom: 1px solid var(--border); }
+@media(max-width:768px){.how{padding:64px 24px;}}
+.how-hdr { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 56px; flex-wrap: wrap; gap: 20px; }
+.how-note { font-family: var(--font-mono); font-size: 11px; color: var(--muted); max-width: 200px; line-height: 1.75; text-align: right; letter-spacing: 0.03em; }
+.steps { display: grid; grid-template-columns: repeat(4,1fr); gap: 1px; background: var(--border); }
+@media(max-width:900px){.steps{grid-template-columns:1fr 1fr;}}
+@media(max-width:480px){.steps{grid-template-columns:1fr;}}
+.step { background: var(--black); padding: 36px 28px 44px; position: relative; overflow: hidden; transition: background 0.3s; }
+.step:hover { background: #0c0c14; }
+.step-num { font-family: var(--font-mono); font-size: 9px; letter-spacing: 0.18em; color: var(--electric); margin-bottom: 36px; }
+.step-ghost { font-family: var(--font-display); font-size: 90px; color: rgba(240,238,234,0.03); position: absolute; top: 8px; right: 12px; line-height: 1; pointer-events: none; transition: color 0.3s; }
+.step:hover .step-ghost { color: rgba(0,229,255,0.05); }
+.step-title { font-family: var(--font-display); font-size: 26px; letter-spacing: 1px; text-transform: uppercase; margin-bottom: 12px; }
+.step-desc { font-size: 13px; color: var(--muted); line-height: 1.75; }
+
+/* PRICING */
+.pricing { padding: 100px 56px; border-bottom: 1px solid var(--border); }
+@media(max-width:768px){.pricing{padding:64px 24px;}}
+.ptabs { display: flex; border: 1px solid var(--border); width: fit-content; margin-bottom: 44px; }
+.ptab { font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; padding: 12px 24px; background: transparent; color: var(--muted); border: none; border-right: 1px solid var(--border); cursor: pointer; transition: all 0.2s; }
+.ptab:last-child { border-right: none; }
+.ptab.active { background: rgba(0,229,255,0.07); color: var(--electric); }
+.plans { display: grid; grid-template-columns: repeat(3,1fr); gap: 1px; background: var(--border); }
+@media(max-width:680px){.plans{grid-template-columns:1fr;}}
+.plan { background: var(--black); padding: 40px 32px; position: relative; overflow: hidden; transition: background 0.25s; }
+.plan.featured { background: #0a0a10; }
+.plan:hover { background: #0d0d15; }
+.plan-top-bar { position: absolute; top: 0; left: 0; right: 0; height: 2px; }
+.plan.featured .plan-top-bar { background: linear-gradient(90deg, var(--electric), var(--green)); }
+.plan-tag { font-family: var(--font-mono); font-size: 9px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted); margin-bottom: 28px; display: flex; align-items: center; gap: 8px; }
+.plan-tag::before { content:''; width:14px; height:1px; background:var(--muted); }
+.plan.featured .plan-tag { color: var(--electric); }
+.plan.featured .plan-tag::before { background: var(--electric); }
+.plan-miles { font-family: var(--font-display); font-size: 60px; letter-spacing: 2px; line-height: 1; margin-bottom: 2px; }
+.plan-miles-sub { font-family: var(--font-mono); font-size: 9px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted); margin-bottom: 28px; }
+.plan-price { font-family: var(--font-display); font-size: 86px; letter-spacing: 0; line-height: 0.9; margin-bottom: 6px; }
+.plan.featured .plan-price { color: var(--electric); }
+.plan-mo { font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
+.plan-vs { font-family: var(--font-mono); font-size: 11px; color: var(--green); margin-bottom: 28px; }
+.plan-hr { height: 1px; background: var(--border); margin-bottom: 22px; }
+.plan-feat { font-family: var(--font-mono); font-size: 11px; color: var(--muted); margin-bottom: 10px; display: flex; gap: 10px; line-height: 1.5; }
+.plan-feat::before { content:'—'; color: var(--electric); flex-shrink: 0; }
+.plan-btn { width: 100%; margin-top: 28px; font-family: var(--font-display); font-size: 20px; letter-spacing: 3px; text-transform: uppercase; padding: 15px; border: 1px solid var(--border); background: transparent; color: var(--muted); cursor: pointer; transition: all 0.2s; }
+.plan.featured .plan-btn { background: var(--electric); color: #000; border-color: var(--electric); }
+.plan:not(.featured) .plan-btn:hover { border-color: var(--electric); color: var(--electric); }
+.plan.featured .plan-btn:hover { box-shadow: 0 0 44px rgba(0,229,255,0.35); }
+
+/* DRIVER */
+.driver-sec { padding: 100px 56px; display: grid; grid-template-columns: 1fr 1fr; gap: 80px; align-items: start; border-bottom: 1px solid var(--border); }
+@media(max-width:768px){.driver-sec{grid-template-columns:1fr;gap:40px;padding:64px 24px;}}
+.driver-body { font-size: 15px; color: var(--muted); line-height: 1.85; margin: 12px 0 36px; max-width: 400px; }
+.dstats { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; background: var(--border); margin-bottom: 32px; }
+.dstat { background: var(--black); padding: 24px 20px; }
+.dstat-val { font-family: var(--font-display); font-size: 42px; letter-spacing: 1px; color: var(--electric); line-height: 1; margin-bottom: 4px; }
+.dstat-label { font-family: var(--font-mono); font-size: 9px; letter-spacing: 0.15em; text-transform: uppercase; color: var(--muted); }
+.terminal { background: #040406; border: 1px solid var(--border); padding: 28px 32px; font-family: var(--font-mono); font-size: 12px; line-height: 2.2; position: relative; }
+.tbar { display: flex; align-items: center; gap: 8px; margin-bottom: 24px; padding-bottom: 18px; border-bottom: 1px solid var(--border); }
+.tdot { width: 10px; height: 10px; border-radius: 50%; }
+.tdot:nth-child(1){background:#ff5f57} .tdot:nth-child(2){background:#ffbd2e} .tdot:nth-child(3){background:#28ca41}
+.ttitle { font-size: 9px; letter-spacing: 0.15em; text-transform: uppercase; color: var(--muted); margin-left: 6px; }
+.tc{color:rgba(240,238,234,0.2)} .tk{color:var(--muted)} .tv{color:var(--electric)} .tg{color:var(--green);font-weight:500}
+.blink{animation:cb 1s step-end infinite} @keyframes cb{0%,100%{opacity:1}50%{opacity:0}}
+
+/* SIGNUP */
+.signup-sec { padding: 120px 56px; position: relative; overflow: hidden; }
+@media(max-width:768px){.signup-sec{padding:80px 24px;}}
+.signup-glow { position: absolute; top: -180px; left: 50%; transform: translateX(-50%); width: 900px; height: 500px; background: radial-gradient(ellipse, rgba(0,229,255,0.05) 0%, transparent 70%); pointer-events: none; }
+.signup-inner { max-width: 780px; margin: 0 auto; text-align: center; position: relative; z-index: 1; }
+.signup-title { font-family: var(--font-display); font-size: clamp(64px, 11vw, 148px); letter-spacing: 5px; text-transform: uppercase; line-height: 0.87; margin-bottom: 18px; }
+.signup-title span { color: var(--electric); }
+.signup-sub { font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); margin-bottom: 48px; }
+.stabs { display: flex; justify-content: center; border: 1px solid var(--border); width: fit-content; margin: 0 auto 36px; }
+.stab { font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; padding: 12px 22px; background: transparent; color: var(--muted); border: none; border-right: 1px solid var(--border); cursor: pointer; transition: all 0.2s; }
+.stab:last-child{border-right:none}
+.stab.active { background: rgba(0,229,255,0.07); color: var(--electric); }
+.sform { max-width: 520px; margin: 0 auto; }
+.fpanel { display: none; }
+.fpanel.active { display: block; }
+.finput { width: 100%; background: transparent; border: 1px solid var(--border); color: var(--white); font-family: var(--font-mono); font-size: 12px; padding: 16px 20px; outline: none; margin-bottom: 12px; letter-spacing: 0.04em; transition: border-color 0.2s; display: block; }
+.finput:focus { border-color: var(--electric); }
+.finput::placeholder { color: var(--muted); }
+.fselect { width: 100%; background: var(--black); border: 1px solid var(--border); color: var(--white); font-family: var(--font-mono); font-size: 12px; padding: 14px 20px; outline: none; margin-bottom: 12px; appearance: none; cursor: pointer; transition: border-color 0.2s; letter-spacing: 0.04em; }
+.fselect:focus { border-color: var(--electric); }
+.frow { display: flex; }
+.frow .finput { border-right: none; flex: 1; margin-bottom: 0; }
+.fsubmit { font-family: var(--font-display); font-size: 20px; letter-spacing: 3px; padding: 16px 28px; background: var(--electric); color: #000; border: none; cursor: pointer; transition: box-shadow 0.2s; flex-shrink: 0; }
+.fsubmit:hover { box-shadow: 0 0 44px rgba(0,229,255,0.4); }
+.fnote { font-family: var(--font-mono); font-size: 10px; color: var(--muted); letter-spacing: 0.06em; margin-top: 14px; text-align: center; }
+.fsuccess { display: none; margin-top: 14px; padding: 14px 20px; border: 1px solid rgba(0,255,136,0.28); background: rgba(0,255,136,0.05); font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.06em; color: var(--green); }
+
+/* FOOTER */
+footer { padding: 32px 56px; border-top: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; }
+.footer-logo { font-family: var(--font-display); font-size: 22px; letter-spacing: 4px; display: flex; align-items: center; gap: 10px; }
+.footer-meta { font-family: var(--font-mono); font-size: 9px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
+.footer-links { display: flex; gap: 24px; }
+.footer-links a { font-family: var(--font-mono); font-size: 9px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); text-decoration: none; transition: color 0.2s; }
+.footer-links a:hover { color: var(--electric); }
+@media(max-width:768px){footer{padding:24px;}}
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="logo"><div class="logo-dot"></div>RIDEFLOW</div>
+  <ul class="nav-links">
+    <li><a href="#how">Process</a></li>
+    <li><a href="#pricing">Pricing</a></li>
+    <li><a href="#drivers">Drivers</a></li>
+  </ul>
+  <div class="nav-pill">California — 2026</div>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-sky"></div>
+
+  <!-- Stars -->
+  <div class="stars" id="stars"></div>
+
+  <!-- Horizon city glow -->
+  <div class="horizon-glow"></div>
+
+  <!-- Road -->
+  <div class="road-wrap">
+    <svg class="road-svg" viewBox="0 0 1440 320" preserveAspectRatio="xMidYMax meet" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="roadGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#0a0910"/>
+          <stop offset="100%" stop-color="#060508"/>
+        </linearGradient>
+        <linearGradient id="lineGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="rgba(0,229,255,0.6)"/>
+          <stop offset="100%" stop-color="rgba(0,229,255,0)"/>
+        </linearGradient>
+      </defs>
+      <!-- Road surface -->
+      <polygon points="540,0 900,0 1440,320 0,320" fill="url(#roadGrad)"/>
+      <!-- Road edges -->
+      <line x1="540" y1="0" x2="0" y2="320" stroke="rgba(0,229,255,0.12)" stroke-width="1.5"/>
+      <line x1="900" y1="0" x2="1440" y2="320" stroke="rgba(0,229,255,0.12)" stroke-width="1.5"/>
+      <!-- Center dashes -->
+      <line x1="720" y1="0" x2="720" y2="40" stroke="url(#lineGrad)" stroke-width="2" stroke-dasharray="18 14"/>
+      <line x1="700" y1="50" x2="650" y2="180" stroke="rgba(0,229,255,0.08)" stroke-width="1.5" stroke-dasharray="18 14"/>
+      <line x1="740" y1="50" x2="790" y2="180" stroke="rgba(0,229,255,0.08)" stroke-width="1.5" stroke-dasharray="18 14"/>
+      <!-- Shoulder lines -->
+      <line x1="430" y1="0" x2="60" y2="320" stroke="rgba(240,238,234,0.04)" stroke-width="1"/>
+      <line x1="1010" y1="0" x2="1380" y2="320" stroke="rgba(240,238,234,0.04)" stroke-width="1"/>
+      <!-- Reflection glow on road -->
+      <ellipse cx="720" cy="80" rx="120" ry="20" fill="rgba(0,229,255,0.04)"/>
+    </svg>
+  </div>
+
+  <!-- Headlight beams -->
+  <div class="headlight-left"></div>
+  <div class="headlight-right"></div>
+
+  <!-- Car underglow -->
+  <div class="car-underglow"></div>
+
+  <!-- CAR SVG — sleek EV sedan, side profile view -->
+  <div class="car-scene">
+    <svg viewBox="0 0 820 220" xmlns="http://www.w3.org/2000/svg" fill="none">
+      <defs>
+        <linearGradient id="bodyGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#1a1a2e"/>
+          <stop offset="40%" stop-color="#12121f"/>
+          <stop offset="100%" stop-color="#08080f"/>
+        </linearGradient>
+        <linearGradient id="roofGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#22223a"/>
+          <stop offset="100%" stop-color="#10101c"/>
+        </linearGradient>
+        <linearGradient id="windshieldGrad" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="rgba(0,229,255,0.18)"/>
+          <stop offset="100%" stop-color="rgba(0,229,255,0.04)"/>
+        </linearGradient>
+        <linearGradient id="rearGrad" x1="1" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="rgba(0,229,255,0.12)"/>
+          <stop offset="100%" stop-color="rgba(0,229,255,0.02)"/>
+        </linearGradient>
+        <linearGradient id="wheelGrad" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#2a2a3a"/>
+          <stop offset="100%" stop-color="#0a0a14"/>
+        </linearGradient>
+        <radialGradient id="headlightGrad" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stop-color="rgba(0,229,255,0.9)"/>
+          <stop offset="100%" stop-color="rgba(0,229,255,0.1)"/>
+        </radialGradient>
+        <radialGradient id="taillightGrad" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stop-color="rgba(255,60,60,0.9)"/>
+          <stop offset="100%" stop-color="rgba(255,60,60,0.1)"/>
+        </taillightGrad>
+        <filter id="glow">
+          <feGaussianBlur stdDeviation="3" result="blur"/>
+          <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+        </filter>
+        <filter id="softglow">
+          <feGaussianBlur stdDeviation="6" result="blur"/>
+          <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+        </filter>
+        <clipPath id="bodyClip">
+          <path d="M80,155 Q82,100 160,72 L280,48 Q340,30 400,28 Q460,28 510,38 L640,58 Q700,68 730,90 L750,108 L760,130 L762,155 Z"/>
+        </clipPath>
+      </defs>
+
+      <!-- Shadow on ground -->
+      <ellipse cx="420" cy="182" rx="330" ry="18" fill="rgba(0,0,0,0.55)" filter="url(#softglow)"/>
+
+      <!-- BODY LOWER -->
+      <path d="M78,155 L762,155 L762,148 Q755,138 740,132 L720,128 L716,130 Q690,118 660,112 L640,110 L510,95 Q465,88 400,86 Q340,86 280,90 L160,102 Q110,112 86,130 L78,145 Z" fill="url(#bodyGrad)" stroke="rgba(0,229,255,0.08)" stroke-width="0.5"/>
+
+      <!-- BODY UPPER / CABIN -->
+      <path d="M160,102 L280,90 Q340,86 400,86 Q465,88 510,95 L640,110 L660,112 L660,72 Q630,58 580,50 L500,40 Q460,34 410,32 Q360,32 320,38 L260,50 Q210,62 180,80 L160,102 Z" fill="url(#roofGrad)" stroke="rgba(0,229,255,0.06)" stroke-width="0.5"/>
+
+      <!-- ROOF LINE highlight -->
+      <path d="M180,80 Q250,54 340,40 Q400,32 480,34 Q540,36 590,48 L650,68" stroke="rgba(0,229,255,0.15)" stroke-width="1" fill="none"/>
+
+      <!-- WINDSHIELD -->
+      <path d="M260,50 Q300,36 360,34 L410,32 Q360,32 320,38 L260,50 Z" fill="rgba(0,229,255,0.02)"/>
+      <path d="M265,52 Q310,38 370,34 L420,33 L420,88 Q365,87 310,92 L200,102 Q220,80 265,52 Z" fill="url(#windshieldGrad)" stroke="rgba(0,229,255,0.2)" stroke-width="0.8"/>
+
+      <!-- REAR WINDOW -->
+      <path d="M500,40 L580,50 L640,68 L650,110 L510,95 L500,40 Z" fill="url(#rearGrad)" stroke="rgba(0,229,255,0.15)" stroke-width="0.8"/>
+
+      <!-- SIDE WINDOWS -->
+      <path d="M295,56 L490,42 L490,86 Q440,85 380,87 L260,94 Q255,76 295,56 Z" fill="rgba(0,229,255,0.06)" stroke="rgba(0,229,255,0.12)" stroke-width="0.5"/>
+      <!-- Window divider -->
+      <line x1="395" y1="42" x2="398" y2="87" stroke="rgba(0,229,255,0.14)" stroke-width="0.8"/>
+
+      <!-- DOOR LINES -->
+      <line x1="390" y1="88" x2="392" y2="155" stroke="rgba(0,229,255,0.08)" stroke-width="0.5"/>
+      <line x1="250" y1="95" x2="252" y2="155" stroke="rgba(0,229,255,0.06)" stroke-width="0.5"/>
+      <line x1="545" y1="88" x2="547" y2="155" stroke="rgba(0,229,255,0.06)" stroke-width="0.5"/>
+
+      <!-- DOOR HANDLES -->
+      <rect x="310" y="118" width="32" height="5" rx="2.5" fill="rgba(0,229,255,0.2)" stroke="rgba(0,229,255,0.4)" stroke-width="0.5"/>
+      <rect x="460" y="116" width="32" height="5" rx="2.5" fill="rgba(0,229,255,0.2)" stroke="rgba(0,229,255,0.4)" stroke-width="0.5"/>
+
+      <!-- SIDE SKIRT / UNDERLINE -->
+      <path d="M78,150 Q82,148 86,147 L754,147 L758,148 L762,150 L762,155 L78,155 Z" fill="rgba(0,229,255,0.07)" stroke="rgba(0,229,255,0.2)" stroke-width="0.5"/>
+
+      <!-- EV CHARGE STRIPE (glowing accent line along body) -->
+      <path d="M88,132 L716,132" stroke="rgba(0,229,255,0.12)" stroke-width="0.8"/>
+
+      <!-- FRONT BUMPER -->
+      <path d="M78,145 Q74,148 72,152 L72,160 Q72,168 80,170 L100,172 L100,168 L80,166 L78,155 Z" fill="rgba(20,20,30,0.9)" stroke="rgba(0,229,255,0.06)" stroke-width="0.5"/>
+
+      <!-- REAR BUMPER -->
+      <path d="M762,148 Q766,150 768,154 L768,162 Q766,168 758,170 L740,172 L740,168 L756,166 L762,155 Z" fill="rgba(20,20,30,0.9)" stroke="rgba(0,229,255,0.06)" stroke-width="0.5"/>
+
+      <!-- FRONT HEADLIGHT -->
+      <ellipse cx="90" cy="136" rx="12" ry="6" fill="url(#headlightGrad)" filter="url(#glow)"/>
+      <rect x="80" y="132" width="22" height="8" rx="3" fill="rgba(0,229,255,0.15)" stroke="rgba(0,229,255,0.5)" stroke-width="0.8"/>
+      <!-- DRL strip -->
+      <line x1="82" y1="128" x2="104" y2="127" stroke="rgba(0,229,255,0.7)" stroke-width="1.5" filter="url(#glow)"/>
+
+      <!-- REAR TAILLIGHT -->
+      <rect x="700" y="132" width="24" height="8" rx="3" fill="rgba(255,50,50,0.2)" stroke="rgba(255,80,80,0.5)" stroke-width="0.8"/>
+      <!-- Taillight DRL -->
+      <line x1="700" y1="128" x2="722" y2="128" stroke="rgba(255,80,80,0.6)" stroke-width="1.5"/>
+
+      <!-- WHEELS -->
+      <!-- Front wheel -->
+      <circle cx="200" cy="168" r="36" fill="url(#wheelGrad)" stroke="rgba(0,229,255,0.18)" stroke-width="1.2"/>
+      <circle cx="200" cy="168" r="26" fill="#0a0a14" stroke="rgba(0,229,255,0.12)" stroke-width="0.8"/>
+      <circle cx="200" cy="168" r="6" fill="rgba(0,229,255,0.3)" stroke="rgba(0,229,255,0.6)" stroke-width="0.8"/>
+      <!-- Spokes front -->
+      <line x1="200" y1="142" x2="200" y2="155" stroke="rgba(0,229,255,0.3)" stroke-width="1.2"/>
+      <line x1="200" y1="181" x2="200" y2="194" stroke="rgba(0,229,255,0.3)" stroke-width="1.2"/>
+      <line x1="174" y1="168" x2="187" y2="168" stroke="rgba(0,229,255,0.3)" stroke-width="1.2"/>
+      <line x1="213" y1="168" x2="226" y2="168" stroke="rgba(0,229,255,0.3)" stroke-width="1.2"/>
+      <line x1="181" y1="149" x2="190" y2="158" stroke="rgba(0,229,255,0.25)" stroke-width="1"/>
+      <line x1="210" y1="178" x2="219" y2="187" stroke="rgba(0,229,255,0.25)" stroke-width="1"/>
+      <line x1="219" y1="149" x2="210" y2="158" stroke="rgba(0,229,255,0.25)" stroke-width="1"/>
+      <line x1="190" y1="178" x2="181" y2="187" stroke="rgba(0,229,255,0.25)" stroke-width="1"/>
+      <!-- Tire -->
+      <circle cx="200" cy="168" r="36" fill="none" stroke="rgba(30,30,45,0.95)" stroke-width="8"/>
+
+      <!-- Rear wheel -->
+      <circle cx="620" cy="168" r="36" fill="url(#wheelGrad)" stroke="rgba(0,229,255,0.18)" stroke-width="1.2"/>
+      <circle cx="620" cy="168" r="26" fill="#0a0a14" stroke="rgba(0,229,255,0.12)" stroke-width="0.8"/>
+      <circle cx="620" cy="168" r="6" fill="rgba(0,229,255,0.3)" stroke="rgba(0,229,255,0.6)" stroke-width="0.8"/>
+      <!-- Spokes rear -->
+      <line x1="620" y1="142" x2="620" y2="155" stroke="rgba(0,229,255,0.3)" stroke-width="1.2"/>
+      <line x1="620" y1="181" x2="620" y2="194" stroke="rgba(0,229,255,0.3)" stroke-width="1.2"/>
+      <line x1="594" y1="168" x2="607" y2="168" stroke="rgba(0,229,255,0.3)" stroke-width="1.2"/>
+      <line x1="633" y1="168" x2="646" y2="168" stroke="rgba(0,229,255,0.3)" stroke-width="1.2"/>
+      <line x1="601" y1="149" x2="610" y2="158" stroke="rgba(0,229,255,0.25)" stroke-width="1"/>
+      <line x1="630" y1="178" x2="639" y2="187" stroke="rgba(0,229,255,0.25)" stroke-width="1"/>
+      <line x1="639" y1="149" x2="630" y2="158" stroke="rgba(0,229,255,0.25)" stroke-width="1"/>
+      <line x1="610" y1="178" x2="601" y2="187" stroke="rgba(0,229,255,0.25)" stroke-width="1"/>
+      <!-- Tire -->
+      <circle cx="620" cy="168" r="36" fill="none" stroke="rgba(30,30,45,0.95)" stroke-width="8"/>
+
+      <!-- ANTENNA -->
+      <line x1="490" y1="32" x2="490" y2="22" stroke="rgba(0,229,255,0.25)" stroke-width="0.8"/>
+    </svg>
+  </div>
+
+  <div class="scanlines"></div>
+  <div class="grain"></div>
+  <div class="vignette"></div>
+  <div class="bottom-fade"></div>
+
+  <!-- HERO TEXT -->
+  <div class="hero-content">
+    <div class="hero-eyebrow">Mileage subscription — California launch</div>
+    <h1>RIDE<span class="h1-line2">FLOW.</span></h1>
+    <div class="hero-bottom">
+      <div class="hero-specs">
+        <div><div class="spec-label">Savings vs Uber</div><div class="spec-val e">Up to 60%</div></div>
+        <div><div class="spec-label">Surge pricing</div><div class="spec-val">$0.00</div></div>
+        <div><div class="spec-label">Fleet type</div><div class="spec-val">EV + Gas</div></div>
+        <div><div class="spec-label">Launch city</div><div class="spec-val">Los Angeles</div></div>
+      </div>
+      <div class="cta-row">
+        <button class="btn-primary" onclick="document.getElementById('signup').scrollIntoView({behavior:'smooth'})">Join waitlist</button>
+        <button class="btn-ghost" onclick="document.getElementById('pricing').scrollIntoView({behavior:'smooth'})">See pricing</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- TICKER -->
+<div class="ticker-wrap">
+  <div class="ticker-track">
+    <span class="tick-item">No surge pricing</span><span class="tick-item">EV + gas drivers</span><span class="tick-item">California 2026</span><span class="tick-item">Background checked</span><span class="tick-item">Weekly driver pay</span><span class="tick-item">Miles roll over</span><span class="tick-item">60% cheaper than Uber</span><span class="tick-item">No surge pricing</span><span class="tick-item">EV + gas drivers</span><span class="tick-item">California 2026</span><span class="tick-item">Background checked</span><span class="tick-item">Weekly driver pay</span><span class="tick-item">Miles roll over</span><span class="tick-item">60% cheaper than Uber</span>
+  </div>
+</div>
+
+<!-- SAVINGS -->
+<section class="savings">
+  <div>
+    <div class="sec-label reveal">// The problem</div>
+    <div class="sec-title reveal d1">You're<br>overpaying.</div>
+    <p class="savings-body reveal d2">250 miles a month on Uber in LA costs $640. The same miles with RideFlow? $299. No surge, no surprises — just your monthly rate, locked in.</p>
+  </div>
+  <div class="reveal d1">
+    <div class="comp-panel">
+      <div class="comp-row"><div class="comp-service">Uber / Lyft — 250 mi (LA)</div><div class="comp-price them">$640</div></div>
+      <div class="comp-row"><div class="comp-service">RideFlow EV — 250 mi</div><div class="comp-price us">$299</div></div>
+      <div class="comp-save"><div class="comp-save-label">Monthly savings</div><div class="comp-save-val">$341</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- HOW IT WORKS -->
+<section class="how" id="how">
+  <div class="how-hdr">
+    <div class="sec-title reveal" style="margin-bottom:0">How it<br>works.</div>
+    <div class="how-note reveal d1">Four steps to ditching unpredictable ride costs forever.</div>
+  </div>
+  <div class="steps reveal d1">
+    <div class="step"><div class="step-num">01 / PLAN</div><div class="step-ghost">01</div><div class="step-title">Pick your miles</div><div class="step-desc">Choose 150, 250, or 375 miles per month. EV only, gas only, or a mix of both.</div></div>
+    <div class="step"><div class="step-num">02 / SUBSCRIBE</div><div class="step-ghost">02</div><div class="step-title">One flat payment</div><div class="step-desc">Pay once a month. No per-ride fees, no surge multipliers — ever.</div></div>
+    <div class="step"><div class="step-num">03 / RIDE</div><div class="step-ghost">03</div><div class="step-title">Request & go</div><div class="step-desc">Open the app. A background-checked EV or gas driver picks you up fast.</div></div>
+    <div class="step"><div class="step-num">04 / TRACK</div><div class="step-ghost">04</div><div class="step-title">Miles deducted</div><div class="step-desc">GPS tracks each ride. Unused miles roll over. You stay in control.</div></div>
+  </div>
+</section>
+
+<!-- PRICING -->
+<section class="pricing" id="pricing">
+  <div class="sec-label reveal">// Pricing</div>
+  <div class="sec-title reveal d1">One price.<br>Zero surprises.</div>
+  <div class="ptabs reveal d2">
+    <button class="ptab active" onclick="switchPlan('ev',this)">⚡ EV only</button>
+    <button class="ptab" onclick="switchPlan('mix',this)">⚡⛽ Mix</button>
+    <button class="ptab" onclick="switchPlan('gas',this)">⛽ Gas only</button>
+  </div>
+  <div id="plan-ev">
+    <div class="plans reveal d2">
+      <div class="plan"><div class="plan-top-bar"></div><div class="plan-tag">Starter</div><div class="plan-miles">150</div><div class="plan-miles-sub">miles / month</div><div class="plan-price">$199</div><div class="plan-mo">per month</div><div class="plan-vs">vs ~$384 on Uber in LA</div><div class="plan-hr"></div><div class="plan-feat">EV rides only</div><div class="plan-feat">Weekly driver pay</div><div class="plan-feat">Mile tracking app</div><div class="plan-feat">Background checked drivers</div><button class="plan-btn" onclick="document.getElementById('signup').scrollIntoView({behavior:'smooth'})">Get Started</button></div>
+      <div class="plan featured"><div class="plan-top-bar"></div><div class="plan-tag">Most popular</div><div class="plan-miles">250</div><div class="plan-miles-sub">miles / month</div><div class="plan-price">$299</div><div class="plan-mo">per month</div><div class="plan-vs">vs ~$640 on Uber in LA</div><div class="plan-hr"></div><div class="plan-feat">Priority dispatch</div><div class="plan-feat">30 mile rollover</div><div class="plan-feat">24/7 support</div><div class="plan-feat">Background checked drivers</div><button class="plan-btn" onclick="document.getElementById('signup').scrollIntoView({behavior:'smooth'})">Get Started</button></div>
+      <div class="plan"><div class="plan-top-bar"></div><div class="plan-tag">Power</div><div class="plan-miles">375</div><div class="plan-miles-sub">miles / month</div><div class="plan-price">$419</div><div class="plan-mo">per month</div><div class="plan-vs">vs ~$960 on Uber in LA</div><div class="plan-hr"></div><div class="plan-feat">Top priority dispatch</div><div class="plan-feat">60 mile rollover</div><div class="plan-feat">Dedicated support line</div><div class="plan-feat">Background checked drivers</div><button class="plan-btn" onclick="document.getElementById('signup').scrollIntoView({behavior:'smooth'})">Get Started</button></div>
+    </div>
+  </div>
+  <div id="plan-mix" style="display:none">
+    <div class="plans reveal d2">
+      <div class="plan"><div class="plan-top-bar"></div><div class="plan-tag">Starter</div><div class="plan-miles">150</div><div class="plan-miles-sub">miles / month</div><div class="plan-price">$229</div><div class="plan-mo">per month</div><div class="plan-vs">vs ~$384 on Uber in LA</div><div class="plan-hr"></div><div class="plan-feat">EV preferred routing</div><div class="plan-feat">Gas always available</div><div class="plan-feat">Mile tracking app</div><div class="plan-feat">Background checked drivers</div><button class="plan-btn" onclick="document.getElementById('signup').scrollIntoView({behavior:'smooth'})">Get Started</button></div>
+      <div class="plan featured"><div class="plan-top-bar"></div><div class="plan-tag">Most popular</div><div class="plan-miles">250</div><div class="plan-miles-sub">miles / month</div><div class="plan-price">$339</div><div class="plan-mo">per month</div><div class="plan-vs">vs ~$640 on Uber in LA</div><div class="plan-hr"></div><div class="plan-feat">Priority EV dispatch</div><div class="plan-feat">30 mile rollover</div><div class="plan-feat">24/7 support</div><div class="plan-feat">Background checked drivers</div><button class="plan-btn" onclick="document.getElementById('signup').scrollIntoView({behavior:'smooth'})">Get Started</button></div>
+      <div class="plan"><div class="plan-top-bar"></div><div class="plan-tag">Power</div><div class="plan-miles">375</div><div class="plan-miles-sub">miles / month</div><div class="plan-price">$459</div><div class="plan-mo">per month</div><div class="plan-vs">vs ~$960 on Uber in LA</div><div class="plan-hr"></div><div class="plan-feat">Top priority dispatch</div><div class="plan-feat">60 mile rollover</div><div class="plan-feat">Dedicated support</div><div class="plan-feat">Background checked drivers</div><button class="plan-btn" onclick="document.getElementById('signup').scrollIntoView({behavior:'smooth'})">Get Started</button></div>
+    </div>
+  </div>
+  <div id="plan-gas" style="display:none">
+    <div class="plans reveal d2">
+      <div class="plan"><div class="plan-top-bar"></div><div class="plan-tag">Starter</div><div class="plan-miles">150</div><div class="plan-miles-sub">miles / month</div><div class="plan-price">$249</div><div class="plan-mo">per month</div><div class="plan-vs">vs ~$384 on Uber in LA</div><div class="plan-hr"></div><div class="plan-feat">Any CA city coverage</div><div class="plan-feat">Background checked drivers</div><div class="plan-feat">Mile tracking app</div><div class="plan-feat">Weekly driver pay</div><button class="plan-btn" onclick="document.getElementById('signup').scrollIntoView({behavior:'smooth'})">Get Started</button></div>
+      <div class="plan featured"><div class="plan-top-bar"></div><div class="plan-tag">Most popular</div><div class="plan-miles">250</div><div class="plan-miles-sub">miles / month</div><div class="plan-price">$369</div><div class="plan-mo">per month</div><div class="plan-vs">vs ~$640 on Uber in LA</div><div class="plan-hr"></div><div class="plan-feat">Priority dispatch</div><div class="plan-feat">30 mile rollover</div><div class="plan-feat">24/7 support</div><div class="plan-feat">Background checked drivers</div><button class="plan-btn" onclick="document.getElementById('signup').scrollIntoView({behavior:'smooth'})">Get Started</button></div>
+      <div class="plan"><div class="plan-top-bar"></div><div class="plan-tag">Best value</div><div class="plan-miles">250</div><div class="plan-miles-sub">max gas tier</div><div class="plan-price">$369</div><div class="plan-mo">per month</div><div class="plan-vs">Need more miles? Try mix plan</div><div class="plan-hr"></div><div class="plan-feat">Top priority dispatch</div><div class="plan-feat">60 mile rollover</div><div class="plan-feat">Dedicated support</div><div class="plan-feat">Background checked drivers</div><button class="plan-btn" onclick="document.getElementById('signup').scrollIntoView({behavior:'smooth'})">Get Started</button></div>
+    </div>
+  </div>
+</section>
+
+<!-- DRIVER -->
+<section class="driver-sec" id="drivers">
+  <div>
+    <div class="sec-label reveal">// For drivers</div>
+    <div class="sec-title reveal d1">Drive on<br>your terms.</div>
+    <p class="driver-body reveal d2">Uber takes 25–40% of every fare. RideFlow pays you directly — weekly, guaranteed, no games. EV or gas, you pick.</p>
+    <div class="dstats reveal d2">
+      <div class="dstat"><div class="dstat-val">$0.85</div><div class="dstat-label">per mile — EV</div></div>
+      <div class="dstat"><div class="dstat-val">$1.28</div><div class="dstat-label">per mile — gas</div></div>
+      <div class="dstat"><div class="dstat-val">$0</div><div class="dstat-label">background check fee</div></div>
+      <div class="dstat"><div class="dstat-val">7 days</div><div class="dstat-label">pay cycle</div></div>
+    </div>
+    <button class="btn-primary reveal d3" onclick="document.getElementById('signup').scrollIntoView({behavior:'smooth'})">Apply to drive</button>
+  </div>
+  <div class="reveal d1">
+    <div class="terminal">
+      <div class="tbar"><div class="tdot"></div><div class="tdot"></div><div class="tdot"></div><span class="ttitle">driver_earnings.exe</span></div>
+      <span class="tc">// estimated monthly — EV driver</span><br>
+      <span class="tk">vehicle   </span><span class="tv">= "Tesla Model 3"</span><br>
+      <span class="tk">miles     </span><span class="tv">= 800</span><br>
+      <span class="tk">rate/mile </span><span class="tv">= $0.85</span><br>
+      <span class="tc">// ——————————————————</span><br>
+      <span class="tk">base_pay  </span><span class="tg">= $680.00</span><br>
+      <span class="tk">wk_bonus  </span><span class="tg">= $50.00</span><br>
+      <span class="tk">streak    </span><span class="tg">= $25.00</span><br>
+      <span class="tc">// ——————————————————</span><br>
+      <span class="tk">total     </span><span class="tg" style="font-size:14px">= $755.00 ✓</span><br>
+      <span class="tk">paid      </span><span class="tv">= "every Friday"</span><br>
+      <span class="tc">_<span class="blink">█</span></span>
+    </div>
+  </div>
+</section>
+
+<!-- SIGNUP -->
+<section class="signup-sec" id="signup">
+  <div class="signup-glow"></div>
+  <div class="signup-inner">
+    <div class="signup-title reveal">GET IN<br><span>EARLY.</span></div>
+    <p class="signup-sub reveal d1">Join the waitlist or lock in your founding member rate.</p>
+    <div class="stabs reveal d2">
+      <button class="stab active" onclick="switchSignup('waitlist',this)">Waitlist</button>
+      <button class="stab" onclick="switchSignup('presub',this)">Pre-subscribe</button>
+      <button class="stab" onclick="switchSignup('driver',this)">Drive with us</button>
+    </div>
+    <div class="sform reveal d3">
+      <div class="fpanel active" id="f-waitlist">
+        <div class="frow"><input class="finput" type="email" placeholder="your@email.com"><button class="fsubmit" onclick="sub('waitlist')">Join →</button></div>
+        <p class="fnote">No spam. Launch updates and early access only.</p>
+        <div class="fsuccess" id="s-waitlist">// You're on the list. We'll reach out before launch.</div>
+      </div>
+      <div class="fpanel" id="f-presub">
+        <input class="finput" type="email" placeholder="your@email.com">
+        <select class="fselect"><option value="">Select your plan</option><optgroup label="EV Only"><option>EV Starter — 150 mi — $199/mo</option><option>EV Popular — 250 mi — $299/mo</option><option>EV Power — 375 mi — $419/mo</option></optgroup><optgroup label="EV + Gas Mix"><option>Mix Starter — 150 mi — $229/mo</option><option>Mix Popular — 250 mi — $339/mo</option><option>Mix Power — 375 mi — $459/mo</option></optgroup><optgroup label="Gas Only"><option>Gas Starter — 150 mi — $249/mo</option><option>Gas Popular — 250 mi — $369/mo</option></optgroup></select>
+        <div class="frow"><input class="finput" type="text" placeholder="Your city (e.g. Los Angeles)"><button class="fsubmit" onclick="sub('presub')">Lock in →</button></div>
+        <p class="fnote">No charge until launch. Cancel anytime before.</p>
+        <div class="fsuccess" id="s-presub">// Rate locked. You'll be first contacted at launch.</div>
+      </div>
+      <div class="fpanel" id="f-driver">
+        <input class="finput" type="email" placeholder="your@email.com">
+        <select class="fselect"><option value="">Vehicle type</option><option>Electric vehicle (EV)</option><option>Gas vehicle</option><option>Hybrid</option></select>
+        <div class="frow"><input class="finput" type="text" placeholder="City you'd drive in"><button class="fsubmit" onclick="sub('driver')">Apply →</button></div>
+        <p class="fnote">Background check covered by us. Response within 48 hours.</p>
+        <div class="fsuccess" id="s-driver">// Application received. Expect an email within 48 hours.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-logo"><div class="logo-dot"></div>RIDEFLOW</div>
+  <div class="footer-meta">© 2026 RideFlow — California, USA</div>
+  <div class="footer-links"><a href="#">Privacy</a><a href="#">Terms</a><a href="#">Contact</a></div>
+</footer>
+
+<script>
+// STARS
+(function(){
+  const c = document.getElementById('stars');
+  for(let i=0;i<120;i++){
+    const s = document.createElement('div');
+    s.className='star';
+    const sz = Math.random()*2+0.5;
+    const op = Math.random()*0.7+0.1;
+    s.style.cssText=`width:${sz}px;height:${sz}px;top:${Math.random()*65}%;left:${Math.random()*100}%;--maxop:${op};--d:${2+Math.random()*4}s;--delay:${Math.random()*4}s;opacity:${op}`;
+    c.appendChild(s);
+  }
+})();
+
+// REVEAL
+const obs = new IntersectionObserver(es => es.forEach(e => { if(e.isIntersecting) e.target.classList.add('in'); }), {threshold:0.08});
+document.querySelectorAll('.reveal').forEach(el => obs.observe(el));
+
+// PLAN TABS
+function switchPlan(t,btn){
+  document.querySelectorAll('.ptab').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  ['ev','mix','gas'].forEach(x=>{ document.getElementById('plan-'+x).style.display=x===t?'block':'none'; });
+}
+
+// SIGNUP TABS
+function switchSignup(t,btn){
+  document.querySelectorAll('.stab').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  ['waitlist','presub','driver'].forEach(x=>{ document.getElementById('f-'+x).classList.toggle('active',x===t); });
+}
+
+// SUBMIT
+function sub(type){
+  const s=document.getElementById('s-'+type);
+  s.style.display='block';
+  setTimeout(()=>s.style.display='none',5000);
+}
+</script>
+</body>
+</html>
